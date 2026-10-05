@@ -299,6 +299,13 @@ tableextension 95101 "Company Info Ext" extends "Company Information"
                     "Google Shared Drive ID" := GoogleManager.RenameDriveName("Google Shared Drive Name", Rec."Google Shared Drive ID");
             end;
         }
+        field(95154; "Use Google Drive Viewer"; Boolean)
+        {
+            Caption = 'Use Google Drive Viewer';
+            DataClassification = CustomerContent;
+            InitValue = false;
+            ToolTip = 'If enabled, Office and Google native files are previewed with the Google Drive viewer (browser Google account required). If disabled, files are downloaded or exported to PDF/image via API and shown in the Business Central viewer.';
+        }
 
     }
 

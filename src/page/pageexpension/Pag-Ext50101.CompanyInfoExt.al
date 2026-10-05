@@ -110,6 +110,11 @@ page 95112 "Drive Configuration"
                         ApplicationArea = All;
                         ToolTip = 'Specifies the ID of the shared Google Drive folder.';
                     }
+                    field("Use Google Drive Viewer"; Rec."Use Google Drive Viewer")
+                    {
+                        ApplicationArea = All;
+                        ToolTip = 'If enabled, Office and Google native files are previewed with the Google Drive viewer (browser Google account required). If disabled, files are downloaded or exported to PDF/image via API and shown in the Business Central viewer.';
+                    }
 
                 }
 

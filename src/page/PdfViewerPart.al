@@ -198,6 +198,9 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
         URL: Text;
         DriveType: Text;
         OneDriveManager: Codeunit "OneDrive Manager";
+        GoogleDriveManager: Codeunit "Google Drive Manager";
+        CompanyInfo: Record "Company Information";
+        UseGoogleDriveViewer: Boolean;
     begin
         GetStorageInfo(PDFStorageT, URL, StorageProvider, DriveType);
         if PDFAsTxt = '' then
@@ -213,6 +216,22 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
                             Pdf := true;
                     end;
             end;
+
+        // Google Drive without web viewer: API download/export → BC viewer (no browser Google account).
+        if DriveType = 'google' then begin
+            if CompanyInfo.Get() then
+                UseGoogleDriveViewer := CompanyInfo."Use Google Drive Viewer";
+            if not UseGoogleDriveViewer then begin
+                if PDFStorageT."File Type" <> PDFStorageT."File Type"::Image then
+                    if PDFStorageT."File Type" <> PDFStorageT."File Type"::PDF then begin
+                        Base64 := GoogleDriveManager.GetPdfBase64(PDFAsTxt, PDFStorageT."File Type");
+                        if Base64 <> '' then
+                            Pdf := true;
+                    end;
+                DriveType := '';
+                UrlProvider := '';
+            end;
+        end;
 
         if Base64 = '' then
             if not PDFStorageT.ToBase64StringOcr(PDFAsTxt, Base64, PDFStorageT."File Name", StorageProvider) then

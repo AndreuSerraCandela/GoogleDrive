@@ -1613,6 +1613,184 @@ codeunit 95100 "Google Drive Manager"
         exit(true);
     end;
 
+    /// <summary>
+    /// Returns a PDF as Base64 for preview without the Google Drive web viewer.
+    /// PDF: download; Google native Docs/Sheets/Slides: export; Office: convert then export.
+    /// </summary>
+    internal procedure GetPdfBase64(FileId: Text): Text
+    var
+        DummyFileType: Enum "Document Attachment File Type";
+    begin
+        exit(GetPdfBase64(FileId, DummyFileType::" "));
+    end;
+
+    internal procedure GetPdfBase64(FileId: Text; DocFileType: Enum "Document Attachment File Type"): Text
+    var
+        Inf: Record "Company Information";
+        Ticket: Text;
+        MimeType: Text;
+        SupportsAllDrives: Boolean;
+        Base64: Text;
+        TempFileId: Text;
+        TargetGoogleMime: Text;
+    begin
+        if FileId = '' then
+            exit('');
+        if not Authenticate() then
+            exit('');
+
+        Inf.Get();
+        SupportsAllDrives := Inf."Google Shared Drive ID" <> '';
+        Ticket := Token();
+        MimeType := GetFileMimeType(FileId, Ticket, SupportsAllDrives);
+
+        if MimeType = 'application/pdf' then begin
+            if DownloadFileB64(FileId, '', false, Base64) then
+                if CopyStr(Base64, 1, 5) = 'JVBER' then
+                    exit(Base64);
+            exit('');
+        end;
+
+        if IsGoogleNativeMime(MimeType) then
+            exit(ExportAsPdfBase64(FileId, Ticket));
+
+        TargetGoogleMime := GetGoogleMimeForOffice(MimeType);
+        if TargetGoogleMime = '' then
+            TargetGoogleMime := GetGoogleMimeForDocFileType(DocFileType);
+        if TargetGoogleMime = '' then
+            exit('');
+
+        TempFileId := ConvertFileToGoogleMime(FileId, TargetGoogleMime, Ticket, SupportsAllDrives);
+        if TempFileId = '' then
+            exit('');
+
+        Base64 := ExportAsPdfBase64(TempFileId, Ticket);
+        DeleteTempDriveFile(TempFileId, Ticket, SupportsAllDrives);
+        if CopyStr(Base64, 1, 5) = 'JVBER' then
+            exit(Base64);
+        exit('');
+    end;
+
+    local procedure GetFileMimeType(FileId: Text; Ticket: Text; SupportsAllDrives: Boolean): Text
+    var
+        Url: Text;
+        Respuesta: Text;
+        StatusInfo: JsonObject;
+        JToken: JsonToken;
+        RequestType: Option Get,patch,put,post,delete;
+    begin
+        Url := GoogleDriveBaseURL + '/files/' + FileId + '?fields=mimeType';
+        if SupportsAllDrives then
+            Url += '&supportsAllDrives=true';
+        Respuesta := RestApiToken(Url, Ticket, RequestType::get, '');
+        if Respuesta = '' then
+            exit('');
+        if not StatusInfo.ReadFrom(Respuesta) then
+            exit('');
+        if StatusInfo.Get('error', JToken) then
+            exit('');
+        if StatusInfo.Get('mimeType', JToken) then
+            exit(JToken.AsValue().AsText());
+        exit('');
+    end;
+
+    local procedure IsGoogleNativeMime(MimeType: Text): Boolean
+    begin
+        exit(
+            MimeType in [
+                'application/vnd.google-apps.document',
+                'application/vnd.google-apps.spreadsheet',
+                'application/vnd.google-apps.presentation',
+                'application/vnd.google-apps.drawing']);
+    end;
+
+    local procedure GetGoogleMimeForOffice(MimeType: Text): Text
+    begin
+        case MimeType of
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/msword':
+                exit('application/vnd.google-apps.document');
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-excel':
+                exit('application/vnd.google-apps.spreadsheet');
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'application/vnd.ms-powerpoint':
+                exit('application/vnd.google-apps.presentation');
+        end;
+        exit('');
+    end;
+
+    local procedure GetGoogleMimeForDocFileType(DocFileType: Enum "Document Attachment File Type"): Text
+    begin
+        case DocFileType of
+            DocFileType::Word:
+                exit('application/vnd.google-apps.document');
+            DocFileType::Excel:
+                exit('application/vnd.google-apps.spreadsheet');
+            DocFileType::PowerPoint:
+                exit('application/vnd.google-apps.presentation');
+        end;
+        exit('');
+    end;
+
+    local procedure ConvertFileToGoogleMime(FileId: Text; TargetGoogleMime: Text; Ticket: Text; SupportsAllDrives: Boolean): Text
+    var
+        Url: Text;
+        Body: Text;
+        Respuesta: Text;
+        StatusInfo: JsonObject;
+        JToken: JsonToken;
+        RequestType: Option Get,patch,put,post,delete;
+    begin
+        Url := GoogleDriveBaseURL + '/files/' + FileId + '/copy';
+        if SupportsAllDrives then
+            Url += '?supportsAllDrives=true';
+        Body := '{"mimeType":"' + TargetGoogleMime + '"}';
+        Respuesta := RestApiToken(Url, Ticket, RequestType::post, Body);
+        if Respuesta = '' then
+            exit('');
+        if not StatusInfo.ReadFrom(Respuesta) then
+            exit('');
+        if StatusInfo.Get('error', JToken) then
+            exit('');
+        if StatusInfo.Get('id', JToken) then
+            exit(JToken.AsValue().AsText());
+        exit('');
+    end;
+
+    local procedure ExportAsPdfBase64(FileId: Text; Ticket: Text): Text
+    var
+        Url: Text;
+        ResponseMessage: HttpResponseMessage;
+        Stream: InStream;
+        Base64: Text;
+        Base64Convert: Codeunit "Base64 Convert";
+        RequestType: Option Get,patch,put,post,delete;
+    begin
+        Url := GoogleDriveBaseURL + '/files/' + FileId + '/export?mimeType=' + UrlEncode('application/pdf');
+        ResponseMessage := RestApiTokenResponse(Url, Ticket, RequestType::get, '');
+        if not ResponseMessage.IsSuccessStatusCode() then
+            exit('');
+        ResponseMessage.Content().ReadAs(Stream);
+        Base64 := Base64Convert.ToBase64(Stream);
+        if CopyStr(Base64, 1, 5) = 'JVBER' then
+            exit(Base64);
+        exit('');
+    end;
+
+    local procedure DeleteTempDriveFile(FileId: Text; Ticket: Text; SupportsAllDrives: Boolean)
+    var
+        Url: Text;
+        RequestType: Option Get,patch,put,post,delete;
+    begin
+        if FileId = '' then
+            exit;
+        Url := GoogleDriveBaseURL + '/files/' + FileId;
+        if SupportsAllDrives then
+            Url += '?supportsAllDrives=true';
+        RestApiTokenResponse(Url, Ticket, RequestType::delete, '');
+    end;
+
     procedure RestApiToken(url: Text; Token: Text; RequestType: Option Get,patch,put,post,delete; payload: Text): Text
     var
         Client: HttpClient;

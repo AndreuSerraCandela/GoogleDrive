@@ -1908,6 +1908,11 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Drive Configuration - Control Url Api GoogleDrive - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 778823480 - Control 268802112 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>If enabled, Office and Google native files are previewed with the Google Drive viewer (browser Google account required). If disabled, files are downloaded or exported to PDF/image via API and shown in the Business Central viewer.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Drive Configuration - Control Use Google Drive Viewer - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Page 778823480 - Control 505274087 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Google Drive Tokens</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -3632,6 +3637,16 @@
           <source>SharePoint API URL</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">TableExtension Company Info Ext - Field Url Api SharePoint - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3595798924 - Field 268802112 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 3469146285">
+          <source>If enabled, Office and Google native files are previewed with the Google Drive viewer (browser Google account required). If disabled, files are downloaded or exported to PDF/image via API and shown in the Business Central viewer.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension Company Info Ext - Field Use Google Drive Viewer - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3595798924 - Field 268802112 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 3469146285">
+          <source>Use Google Drive Viewer</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension Company Info Ext - Field Use Google Drive Viewer - Property Caption</note>
         </trans-unit>
         <trans-unit id="TableExtension 2969727918 - Field 4259771803 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 282138634">
           <source>DropBox ID</source>

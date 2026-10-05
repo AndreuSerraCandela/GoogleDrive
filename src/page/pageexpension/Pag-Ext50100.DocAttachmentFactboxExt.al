@@ -1786,6 +1786,8 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
         DropBoxManager: Codeunit "DropBox Manager";
         StrapiManager: Codeunit "Strapi Manager";
         SharePointManager: Codeunit "SharePoint Manager";
+        CompanyInfo: Record "Company Information";
+        UseGoogleDriveViewer: Boolean;
     begin
         // OneDrive: los Word/Excel/PowerPoint se convierten a PDF para el visor.
         // Los PDF e imágenes se descargan tal cual; format=pdf de Graph no admite PDF nativo.
@@ -1798,6 +1800,22 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
                             Pdf := true;
                     end;
             end;
+
+        // Google Drive without web viewer: API download/export → BC viewer (no browser Google account).
+        if DriveType = 'google' then begin
+            if CompanyInfo.Get() then
+                UseGoogleDriveViewer := CompanyInfo."Use Google Drive Viewer";
+            if not UseGoogleDriveViewer then begin
+                if Rec."File Type" <> Rec."File Type"::Image then
+                    if Rec."File Type" <> Rec."File Type"::PDF then begin
+                        Base64 := GoogleDriveManager.GetPdfBase64(PDFAsTxt, Rec."File Type");
+                        if Base64 <> '' then
+                            Pdf := true;
+                    end;
+                DriveType := '';
+                UrlProvider := '';
+            end;
+        end;
 
         if Base64 = '' then
             if not Rec.ToBase64StringOcr(PDFAsTxt, Base64, Filename, Origen) then
