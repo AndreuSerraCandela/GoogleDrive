@@ -46,10 +46,6 @@ pageextension 95122 SalesOrderExt extends "Sales Order"
     trigger OnAfterGetCurrRecord()
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()
@@ -127,10 +123,6 @@ pageextension 95123 SalesInvoiceExt extends "Sales Invoice"
     trigger OnAfterGetCurrRecord()
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()
@@ -208,10 +200,6 @@ pageextension 95124 SalesCrMemoExt extends "Sales Credit Memo"
     trigger OnAfterGetCurrRecord()
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()
@@ -290,10 +278,6 @@ pageextension 95125 SalesPostInvoiceExt extends "Posted Sales Invoice"
     trigger OnAfterGetCurrRecord()
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()
@@ -372,10 +356,6 @@ pageextension 95126 SalesPostCrMemoExt extends "Posted Sales Credit Memo"
     trigger OnAfterGetCurrRecord()
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()
@@ -461,10 +441,6 @@ pageextension 95127 SalesPostShipmentExt extends "Posted Sales Shipment"
     trigger OnAfterGetCurrRecord()
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()

@@ -293,6 +293,16 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Google Drive Folder Mapping - Field Table Name - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3098052707 - NamedType 760527135" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The expanded viewer could not be opened. %1</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc. Attachment Mgmt. GDrive - NamedType CouldNotOpenExpandedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3098052707 - NamedType 3658734307" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The document has no content (empty Base64).</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc. Attachment Mgmt. GDrive - NamedType EmptyContentErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3098052707 - NamedType 2627657995" size-unit="char" translate="yes" xml:space="preserve">
           <source>File name is required.</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -308,10 +318,40 @@
           <note from="Developer" annotates="general" priority="2">%1=Table ID</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc. Attachment Mgmt. GDrive - NamedType ErrTableNotSupported</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3098052707 - NamedType 3302635976" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The source record for the attachment could not be determined.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc. Attachment Mgmt. GDrive - NamedType ErrUploadContextEmpty</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3098052707 - NamedType 1511707801" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The uploaded file data is invalid.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc. Attachment Mgmt. GDrive - NamedType ErrUploadJsonInvalid</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3098052707 - NamedType 156397543" size-unit="char" translate="yes" xml:space="preserve">
+          <source>HTTP %1: %2</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc. Attachment Mgmt. GDrive - NamedType HttpErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3098052707 - NamedType 452344817" size-unit="char" translate="yes" xml:space="preserve">
           <source>Error: Permission to modify the Document Attachment record is missing</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc. Attachment Mgmt. GDrive - NamedType MisisinDocActchPermision</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3098052707 - NamedType 1575191754" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Missing %1: %2</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc. Attachment Mgmt. GDrive - NamedType MissingKeyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3098052707 - NamedType 128301118" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Cannot connect to %1/api/session. Check HttpClient for the extension and that the BC server can reach documentos.malla.es.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc. Attachment Mgmt. GDrive - NamedType NoConnectionErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3098052707 - NamedType 629381524" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Response is not JSON: %1</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc. Attachment Mgmt. GDrive - NamedType NotJsonErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4285443769 - NamedType 3967029355" size-unit="char" translate="yes" xml:space="preserve">
           <source>❌ Could not authenticate with DropBox. Please check your credentials.</source>
@@ -1798,6 +1838,31 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Drive Configuration - NamedType TokenValidUntilLbl</note>
         </trans-unit>
+        <trans-unit id="Page 778823480 - Control 228270663 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Document Viewer</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Drive Configuration - Control Document Viewer - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 778823480 - Control 751836429 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Base URL of the Surf document viewer. Empty uses https://documentos.malla.es.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Drive Configuration - Control Surf Doc Viewer URL - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 778823480 - Control 751836429 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Surf viewer URL</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Drive Configuration - Control Surf Doc Viewer URL - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 778823480 - Control 1774650093 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>If enabled, attachments are previewed with the Surf document viewer. If disabled, the current Business Central viewer is kept.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Drive Configuration - Control Use Surf Doc Viewer - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 778823480 - Control 1774650093 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use Surf viewer</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Drive Configuration - Control Use Surf Doc Viewer - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 778823480 - Control 3493556640 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>DropBox Configuration</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -2468,6 +2533,16 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Drive Configuration - Action Strapi Validate Configuration - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 2288353571 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Expanded Viewer</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page GDrive Visor Ampliado - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2288353571 - NamedType 760527135" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The expanded viewer could not be opened. %1</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page GDrive Visor Ampliado - NamedType CouldNotOpenExpandedLbl</note>
+        </trans-unit>
         <trans-unit id="Page 4176554980 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Drive Factbox</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -2853,10 +2928,10 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page JPG Viewer - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Page 3125548572 - Action 892210059 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>View</source>
+        <trans-unit id="Page 3125548572 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Pdf Viewer</source>
           <note from="Developer" annotates="general" priority="2"></note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Pdf Viewer - Action Ver - Property Caption</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Pdf Viewer - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3811955462 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Document Viewer</source>
@@ -2867,6 +2942,21 @@
           <source>Error: Permission to modify the Document Attachment record is missing</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page PDF Viewer Part Google Drive - NamedType MisisinDocActchPermision</note>
+        </trans-unit>
+        <trans-unit id="Page 3811955462 - NamedType 238611633" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Could not get the file content for the Surf viewer. Check the storage connection or that the attachment still has local content.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PDF Viewer Part Google Drive - NamedType SurfDownloadFailedLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 3811955462 - NamedType 708709462" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Surf viewer error: %1</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PDF Viewer Part Google Drive - NamedType SurfViewerErrorLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 3811955462 - Method 986510977 - NamedType 450631880" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The file could not be previewed in Business Central.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PDF Viewer Part Google Drive - Method RunFullView - NamedType PreviewFailedErr</note>
         </trans-unit>
         <trans-unit id="PageExtension 2049204610 - Control 2967437008 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 2292249509">
           <source>Documents</source>
@@ -2987,6 +3077,21 @@
           <source>No destination selected</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Doc. Attachment Factbox Ext - NamedType NoDestinationSelectedLbl</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 705205957 - NamedType 238611633" size-unit="char" translate="yes" xml:space="preserve" al-object-target="PageExtension 705205957">
+          <source>Could not get the file content for the Surf viewer. Check the storage connection or that the attachment still has local content.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Doc. Attachment Factbox Ext - NamedType SurfDownloadFailedLbl</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 705205957 - NamedType 708709462" size-unit="char" translate="yes" xml:space="preserve" al-object-target="PageExtension 705205957">
+          <source>Surf viewer error: %1</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Doc. Attachment Factbox Ext - NamedType SurfViewerErrorLbl</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 705205957 - Method 797217135 - NamedType 450631880" size-unit="char" translate="yes" xml:space="preserve" al-object-target="PageExtension 705205957">
+          <source>The file could not be previewed in Business Central.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Doc. Attachment Factbox Ext - Method OpenGoogleDrivePreviewInBc - NamedType PreviewFailedErr</note>
         </trans-unit>
         <trans-unit id="PageExtension 705205957 - Action 1584223161 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 2441753948">
           <source>Moves selected documents to Drive and removes them from local storage.</source>
@@ -3613,6 +3718,16 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">TableExtension Company Info Ext - Field Strapi Username - Property Caption</note>
         </trans-unit>
+        <trans-unit id="TableExtension 3595798924 - Field 751836429 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 3469146285">
+          <source>Base URL of the Surf document viewer. Empty uses https://documentos.malla.es.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension Company Info Ext - Field Surf Doc Viewer URL - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3595798924 - Field 751836429 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 3469146285">
+          <source>Surf viewer URL</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension Company Info Ext - Field Surf Doc Viewer URL - Property Caption</note>
+        </trans-unit>
         <trans-unit id="TableExtension 3595798924 - Field 2763028714 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 3469146285">
           <source>Google Drive Token</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -3647,6 +3762,16 @@
           <source>Use Google Drive Viewer</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">TableExtension Company Info Ext - Field Use Google Drive Viewer - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3595798924 - Field 1774650093 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 3469146285">
+          <source>If enabled, attachments are previewed with the Surf document viewer instead of the built-in Business Central viewer. Leave disabled to keep the current viewer.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension Company Info Ext - Field Use Surf Doc Viewer - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3595798924 - Field 1774650093 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 3469146285">
+          <source>Use Surf viewer</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension Company Info Ext - Field Use Surf Doc Viewer - Property Caption</note>
         </trans-unit>
         <trans-unit id="TableExtension 2969727918 - Field 4259771803 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 282138634">
           <source>DropBox ID</source>

@@ -118,6 +118,34 @@ page 95112 "Drive Configuration"
 
                 }
 
+                group("Document Viewer")
+                {
+                    Caption = 'Document Viewer';
+
+                    field("Use Surf Doc Viewer"; Rec."Use Surf Doc Viewer")
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Use Surf viewer';
+                        ToolTip = 'If enabled, attachments are previewed with the Surf document viewer. If disabled, the current Business Central viewer is kept.';
+
+                        trigger OnValidate()
+                        begin
+                            if Rec."Use Surf Doc Viewer" then
+                                if Rec."Surf Doc Viewer URL" = '' then
+                                    Rec."Surf Doc Viewer URL" := 'https://documentos.malla.es';
+                            ShowSurfViewerUrl := Rec."Use Surf Doc Viewer";
+                        end;
+                    }
+                    field("Surf Doc Viewer URL"; Rec."Surf Doc Viewer URL")
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Surf viewer URL';
+                        ToolTip = 'Base URL of the Surf document viewer. Empty uses https://documentos.malla.es.';
+                        Visible = ShowSurfViewerUrl;
+                    }
+
+                }
+
                 group("Google Drive Tokens")
                 {
                     Caption = 'Google Drive Tokens';
@@ -1060,6 +1088,7 @@ page 95112 "Drive Configuration"
         IsSharePoint: Boolean;
         TokenDropBox: Text;
         OneDriveAuthCode: Text;
+        ShowSurfViewerUrl: Boolean;
         // Labels for messages
         GoogleDriveConnectionSuccessLbl: Label '✅ Google Drive connection successful.';
         GoogleDriveConnectionErrorLbl: Label '❌ Connection error. Check configuration.';
@@ -1101,6 +1130,7 @@ page 95112 "Drive Configuration"
         TokenDropBox := Rec.GetTokenDropbox();
         IsSharePoint := Rec."Data Storage Provider" = Rec."Data Storage Provider"::SharePoint;
         OneDriveAuthCode := Rec.GetCodeOndrive();
+        ShowSurfViewerUrl := Rec."Use Surf Doc Viewer";
     end;
 
     local procedure SetDefaultGoogleDriveSettings()

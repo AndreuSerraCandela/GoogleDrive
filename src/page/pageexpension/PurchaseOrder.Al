@@ -61,14 +61,8 @@ pageextension 95112 PurchaseOrderExt extends "Purchase Order"
         IsExtendedFunctionalityEnabled: Boolean;
 
     trigger OnAfterGetCurrRecord()
-    var
-        DocAttachmentMgmtGDrive: Codeunit "Doc. Attachment Mgmt. GDrive";
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()
@@ -132,14 +126,8 @@ pageextension 95113 PurchaseInvoiceExt extends "Purchase Invoice"
     end;
 
     trigger OnAfterGetCurrRecord()
-    var
-        DocAttachmentMgmtGDrive: Codeunit "Doc. Attachment Mgmt. GDrive";
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()
@@ -217,14 +205,8 @@ pageextension 95114 PurchaseCrMemoExt extends "Purchase Credit Memo"
     end;
 
     trigger OnAfterGetCurrRecord()
-    var
-        DocAttachmentMgmtGDrive: Codeunit "Doc. Attachment Mgmt. GDrive";
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()
@@ -303,14 +285,8 @@ pageextension 95115 PurchasePostInvoiceExt extends "Posted Purchase Invoice"
     end;
 
     trigger OnAfterGetCurrRecord()
-    var
-        DocAttachmentMgmtGDrive: Codeunit "Doc. Attachment Mgmt. GDrive";
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()
@@ -388,14 +364,8 @@ pageextension 95116 PurchasePostCrMemoExt extends "Posted Purchase Credit Memo"
     end;
 
     trigger OnAfterGetCurrRecord()
-    var
-        DocAttachmentMgmtGDrive: Codeunit "Doc. Attachment Mgmt. GDrive";
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()
@@ -480,14 +450,8 @@ pageextension 95117 PurchasePostReceiptExt extends "Posted Purchase Receipt"
     end;
 
     trigger OnAfterGetCurrRecord()
-    var
-        DocAttachmentMgmtGDrive: Codeunit "Doc. Attachment Mgmt. GDrive";
     begin
         CheckExtendedFunctionality();
-        if not IsExtendedFunctionalityEnabled then
-            exit;
-        CurrPage.Visor.Page.Update(false);
-        CurrPage.GoogleDriveFiles.Page.Update(false);
     end;
 
     trigger OnOpenPage()

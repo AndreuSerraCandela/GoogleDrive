@@ -306,6 +306,19 @@ tableextension 95101 "Company Info Ext" extends "Company Information"
             InitValue = false;
             ToolTip = 'If enabled, Office and Google native files are previewed with the Google Drive viewer (browser Google account required). If disabled, files are downloaded or exported to PDF/image via API and shown in the Business Central viewer.';
         }
+        field(95143; "Use Surf Doc Viewer"; Boolean)
+        {
+            Caption = 'Use Surf viewer';
+            DataClassification = CustomerContent;
+            InitValue = false;
+            ToolTip = 'If enabled, attachments are previewed with the Surf document viewer instead of the built-in Business Central viewer. Leave disabled to keep the current viewer.';
+        }
+        field(95144; "Surf Doc Viewer URL"; Text[250])
+        {
+            Caption = 'Surf viewer URL';
+            DataClassification = CustomerContent;
+            ToolTip = 'Base URL of the Surf document viewer. Empty uses https://documentos.malla.es.';
+        }
 
     }
 

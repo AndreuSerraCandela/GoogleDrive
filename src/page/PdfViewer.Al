@@ -1,108 +1,78 @@
 page 95143 "Pdf Viewer"
 {
-    PageType = List;
-
+    PageType = Card;
+    Caption = 'Pdf Viewer';
+    ApplicationArea = All;
+    UsageCategory = None;
+    Editable = false;
 
     layout
     {
         area(Content)
         {
-            usercontrol(PDFViewer; PDFViewer)
+            usercontrol(PDFViewer1; "PDFV PDF Viewer")
             {
                 ApplicationArea = All;
-                trigger OnControlAddInReady()
+
+                trigger ControlAddinReady()
+                var
+                    Language: Text;
+                    WindowsLanguage: Record "Windows Language";
+                    IdLanguage: Integer;
                 begin
-                    InitializePDFViewer();
+                    IdLanguage := GlobalLanguage;
+                    if WindowsLanguage.Get(IdLanguage) then
+                        IdLanguage := WindowsLanguage."Primary Language ID";
+                    case IdLanguage of
+                        1034:
+                            Language := 'es-ES';
+                        else
+                            Language := 'en-US';
+                    end;
+                    CurrPage.PDFViewer1.InitializeControl('controlAddIn', Language);
+                    IsReady := true;
+                    ShowData();
                 end;
 
-                trigger OnPdfViewerReady()
+                trigger onView()
                 begin
-                    ControlIsReady := true;
-                    ShowData();
+                    // Ya estamos en página ampliada
                 end;
             }
         }
     }
-    actions
-    {
-        area(Processing)
-        {
-            action(Ver)
-            {
-                Caption = 'View';
-                ApplicationArea = ALL;
-                Image = Find;
-                trigger OnAction()
-                begin
-                    ShowData();
 
-                end;
-            }
-        }
-
-    }
     var
-        ControlIsReady: Boolean;
-        Data: JsonObject;
-        ContentType: Option URL,BASE64;
+        IsReady: Boolean;
         Content: Text;
 
-
-    trigger OnAfterGetRecord()
+    trigger OnOpenPage()
     begin
-
         ShowData();
-    end;
-
-    local procedure InitializePDFViewer()
-    var
-        PDFViewerUrlTxt: Label 'https://bcpdfviewer.z6.web.core.windows.net/web/viewer.html?file=', Locked = true;
-    begin
-        CurrPage.PDFViewer.InitializeControl(PDFViewerUrlTxt);
     end;
 
     local procedure ShowData()
     begin
+        if not IsReady then
+            exit;
         if Content = '' then
             exit;
 
-        Clear(Data);
-        Data.Add('type', Format(ContentType));
-        Data.Add('content', Content);
-
-        CurrPage.PDFViewer.LoadDocument(Data);
-
-        Clear(Data);
+        CurrPage.PDFViewer1.SetVisible(true);
+        // false = escala de página completa (el factbox usa true / 0.6)
+        CurrPage.PDFViewer1.LoadPDF(Content, false);
     end;
 
-    /// <summary>
-    /// LoadPdfViaUrl.
-    /// </summary>
-    /// <param name="Url">Text.</param>
     procedure LoadPdfViaUrl(Url: Text)
     begin
-        ContentType := ContentType::URL;
-        Content := Url;
+        Content := '';
     end;
 
-    /// <summary>
-    /// LoadPdfFromBlob.
-    /// </summary>
-    /// <param name="Base64Data">Text.</param>
     procedure LoadPdfFromBlob(Base64Data: Text)
+    var
+        ViewerClient: Codeunit "Doc. Attachment Mgmt. GDrive";
     begin
-        Clear(Data);
-        Data.Add('type', 'base64');
-        Data.Add('content', Base64Data);
-        ContentType := ContentType::BASE64;
-        Content := Base64Data;
-
+        Content := ViewerClient.SanitizeContentBase64(Base64Data);
+        ShowData();
     end;
-
-    /// <summary>
-    /// Next_PreviosDocumennt.
-    /// </summary>
-    /// <param name="Direction">Option Previos,Next.</param>
-
-
 }

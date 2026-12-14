@@ -22,7 +22,7 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
             group(Group1)
             {
                 ShowCaption = false;
-                Visible = VisibleControl1;
+                Visible = ShowClassicViewer;
                 usercontrol(PDFViewer1; "PDFV PDF Viewer")
                 {
                     ApplicationArea = All;
@@ -34,6 +34,10 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
                         DriveType: Text;
                     begin
                         IsControlAddInReady := true;
+                        if PDFStorageT.IsEmpty() then begin
+                            ShowEmptySelectedViewer();
+                            exit;
+                        end;
                         GetStorageInfo(PDFStorageT, URL, StorageProvider, DriveType);
                         if URL <> '' then
                             SetPDFDocumentUrl(URL, 1, (PDFStorageT."File Type" = PDFStorageT."File Type"::PDF))
@@ -126,16 +130,116 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
 
 
                     end;
+
+                    trigger FileUploaded(filesJson: Text)
+                    begin
+                        ImportUploadedJsonForSourceRecord(filesJson);
+                        CurrPage.PDFViewer1.ClearFiles();
+                    end;
+                }
+            }
+            group(SurfViewerGroup)
+            {
+                ShowCaption = false;
+                Visible = ShowSurfViewer;
+                usercontrol(SurfViewer; "GDrive Surf Doc Viewer")
+                {
+                    ApplicationArea = All;
+
+                    trigger ControlAddinReady()
+                    var
+                        URL: Text;
+                        StorageProvider: Enum "Data Storage Provider";
+                        DriveType: Text;
+                        CompanyInfo: Record "Company Information";
+                        BaseUrl: Text;
+                    begin
+                        IsSurfReady := true;
+                        if CompanyInfo.Get() then
+                            BaseUrl := CompanyInfo."Surf Doc Viewer URL";
+                        if BaseUrl = '' then
+                            BaseUrl := 'https://documentos.malla.es';
+                        CurrPage.SurfViewer.SetBaseUrl(DelChr(BaseUrl, '>', '/'));
+                        if PDFStorageT.IsEmpty() then begin
+                            ShowEmptySelectedViewer();
+                            exit;
+                        end;
+                        GetStorageInfo(PDFStorageT, URL, StorageProvider, DriveType);
+                        if URL <> '' then
+                            SetPDFDocumentUrl(URL, 1, (PDFStorageT."File Type" = PDFStorageT."File Type"::PDF))
+                        else
+                            SetPDFDocument(GetPDFAsTxt(PDFStoraget), 1, (PDFStorageT."File Type" = PDFStorageT."File Type"::PDF), '', '');
+                    end;
+
+                    trigger OnSurfError(ErrorText: Text)
+                    begin
+                        Message(SurfViewerErrorLbl, ErrorText);
+                    end;
+
+                    trigger onView()
+                    begin
+                        RunFullView(PDFStoraget);
+                    end;
+
+                    trigger OnSiguiente()
+                    var
+                        Url: Text;
+                        StorageProvider: Enum "Data Storage Provider";
+                        DriveType: Text;
+                    begin
+                        a += 1;
+                        if pdfstoraget.next() = 0 then begin
+                            If Not pdfstoraget.findlast() then exit;
+                            a := PDFStoraget.Count;
+                        end;
+                        GetStorageInfo(PDFStorageT, Url, StorageProvider, DriveType);
+                        if Url <> '' then
+                            SetPDFDocumentUrl(Url, 1, (PDFStorageT."File Type" = PDFStorageT."File Type"::PDF))
+                        else
+                            SetPDFDocument(GetPDFAsTxt(PDFStoraget), 1, (PDFStorageT."File Type" = PDFStorageT."File Type"::PDF), '', '');
+                    end;
+
+                    trigger OnAnterior()
+                    var
+                        Url: Text;
+                        StorageProvider: Enum "Data Storage Provider";
+                        DriveType: Text;
+                    begin
+                        a -= 1;
+                        if pdfstoraget.Next(-1) = 0 then begin
+                            pdfstoraget.findfirst();
+                            a := 1;
+                        end;
+                        GetStorageInfo(PDFStorageT, Url, StorageProvider, DriveType);
+                        if Url <> '' then
+                            SetPDFDocumentUrl(Url, 1, (PDFStorageT."File Type" = PDFStorageT."File Type"::PDF))
+                        else
+                            SetPDFDocument(GetPDFAsTxt(PDFStoraget), 1, (PDFStorageT."File Type" = PDFStorageT."File Type"::PDF), '', '');
+                    end;
+
+                    trigger OnDownload()
+                    begin
+                        PDFStoraget.Export(true);
+                    end;
+
+                    trigger FileUploaded(filesJson: Text)
+                    begin
+                        ImportUploadedJsonForSourceRecord(filesJson);
+                    end;
                 }
             }
 
         }
     }
     trigger OnOpenPage()
+    var
+        ViewerClient: Codeunit "Doc. Attachment Mgmt. GDrive";
     begin
         a := 1;
+        UseSurfViewer := ViewerClient.UseSurfViewer();
+        ShowClassicViewer := not UseSurfViewer;
+        ShowSurfViewer := UseSurfViewer;
         SetRecord();
-        CurrPage.Update(false);
     end;
 
     local procedure GetPDFAsTxt(PDFStorage: Record "Document Attachment"): Text
@@ -153,10 +257,27 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
         exit(Base64Convert.ToBase64(Int));
     end;
 
+    local procedure ImportUploadedJsonForSourceRecord(filesJson: Text)
+    var
+        DocAttachmentMgmtGDrive: Codeunit "Doc. Attachment Mgmt. GDrive";
+    begin
+        DocAttachmentMgmtGDrive.UploadFilesJsonForRecordId(filesJson, gSourceRecordId);
+        SetRecord();
+        CurrPage.Update(false);
+    end;
+
     local procedure SetPDFDocument(PDFAsTxt: Text; i: Integer; Pdf: Boolean; Url: Text; driveType: Text);
     var
         IsVisible: Boolean;
     begin
+        if PDFAsTxt = '' then begin
+            ShowEmptySelectedViewer();
+            exit;
+        end;
+        if UseSurfViewer then begin
+            LoadSurfEmbed(PDFAsTxt, PDFStorageT."File Name", PDFStorageT."File Extension");
+            exit;
+        end;
         IsVisible := PDFAsTxt <> '';
         case i of
             1:
@@ -189,6 +310,38 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
 
     end;
 
+    local procedure ShowEmptySelectedViewer()
+    begin
+        if UseSurfViewer then
+            ShowEmptySurfViewer()
+        else
+            ShowEmptyClassicViewer();
+    end;
+
+    local procedure ShowEmptyClassicViewer()
+    begin
+        VisibleControl1 := true;
+        if IsSurfReady then
+            CurrPage.SurfViewer.SetVisible(false);
+        if not IsControlAddInReady then
+            exit;
+        CurrPage.PDFViewer1.SetVisible(true);
+        CurrPage.PDFViewer1.ShowEmpty();
+    end;
+
+    local procedure ShowEmptySurfViewer()
+    var
+        ViewerClient: Codeunit "Doc. Attachment Mgmt. GDrive";
+    begin
+        VisibleControl1 := true;
+        if IsControlAddInReady then
+            CurrPage.PDFViewer1.SetVisible(false);
+        if not IsSurfReady then
+            exit;
+        CurrPage.SurfViewer.SetVisible(true);
+        CurrPage.SurfViewer.LoadEmbed(ViewerClient.EmptySurfEmbedUrl());
+    end;
+
     local procedure SetPDFDocumentUrl(PDFAsTxt: Text; i: Integer; Pdf: Boolean);
     var
         IsVisible: Boolean;
@@ -206,6 +359,18 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
         if PDFAsTxt = '' then
             PDFAsTxt := URL;
         UrlProvider := URL;
+
+        if UseSurfViewer then begin
+            if not PDFStorageT.ToBase64StringOcr(PDFAsTxt, Base64, PDFStorageT."File Name", StorageProvider) then begin
+                Base64 := GetPDFAsTxt(PDFStorageT);
+                if Base64 = '' then begin
+                    Message(SurfDownloadFailedLbl);
+                    exit;
+                end;
+            end;
+            LoadSurfEmbed(Base64, PDFStorageT."File Name", PDFStorageT."File Extension");
+            exit;
+        end;
 
         if (DriveType = 'onedrive') and (not Pdf) then
             case PDFStorageT."File Type" of
@@ -307,11 +472,11 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
         //PDFStorage.SetRange("Source Record ID", gSourceRecordId);
         //
         if gSourceRecordId.TableNo = 0 Then begin
-            VisibleControl1 := false;
+            ShowEmptySelectedViewer();
             exit;
         end;
         If Not RecRef.Get(gSourceRecordId) then begin
-            VisibleControl1 := false;
+            ShowEmptySelectedViewer();
             exit;
         end;
         case DataStorageProvider of
@@ -513,14 +678,14 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
         end;
         commit;
         PDFStorageT.SetRange("File Type", PDFStorageT."File Type"::PDF);
-        if PDFStorageT.FindFirst() then
-            if IsControlAddInReady then begin
-                GetStorageInfo(PDFStorageT, URL, StorageProvider, DriveType);
-                if URL <> '' then
-                    SetPDFDocumentUrl(URL, 1, (PDFStorageT."File Type" = PDFStorageT."File Type"::PDF))
-                else
-                    SetPDFDocument(GetPDFAsTxt(PDFStoraget), 1, (PDFStorageT."File Type" = PDFStorageT."File Type"::PDF), '', '');
-            end;
+        if PDFStorageT.FindFirst() then begin
+            GetStorageInfo(PDFStorageT, URL, StorageProvider, DriveType);
+            if URL <> '' then
+                SetPDFDocumentUrl(URL, 1, (PDFStorageT."File Type" = PDFStorageT."File Type"::PDF))
+            else
+                SetPDFDocument(GetPDFAsTxt(PDFStoraget), 1, (PDFStorageT."File Type" = PDFStorageT."File Type"::PDF), '', '');
+        end else
+            ShowEmptySelectedViewer();
         // SetPDFDocument(GetPDFAsTxt(PDFStorageArray[1]), 1);
         // SetPDFDocument(GetPDFAsTxt(PDFStorageArray[2]), 2);
         // SetPDFDocument(GetPDFAsTxt(PDFStorageArray[3]), 3);
@@ -536,7 +701,6 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
     begin
         gSourceRecordId := SourceRecordID;
         SetRecord();
-        CurrPage.Update(false);
     end;
 
 
@@ -551,6 +715,11 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
         Int: InStream;
         StorageProvider: Enum "Data Storage Provider";
         URL: Text;
+        GoogleDriveManager: Codeunit "Google Drive Manager";
+        CompanyInfo: Record "Company Information";
+        UseGoogleDriveViewer: Boolean;
+        PreviewFailedErr: Label 'The file could not be previewed in Business Central.';
+        ViewerClient: Codeunit "Doc. Attachment Mgmt. GDrive";
     begin
         if PDFStorage."Google Drive iD" <> '' then begin
             URL := PDFStorage."Google Drive ID";
@@ -567,6 +736,39 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
         if PDFStorage."Store in Strapi" then begin
             URL := PDFStorage."Strapi ID";
             StorageProvider := StorageProvider::Strapi;
+        end;
+
+        if UseSurfViewer then begin
+            if URL <> '' then begin
+                if not PDFStorage.ToBase64StringOcr(URL, Base64, PDFStorage."File Name", StorageProvider) then
+                    Base64 := GetPDFAsTxt(PDFStorage);
+            end else begin
+                if PDFStorage.IsEmpty() then
+                    exit;
+                TempBlob.CreateOutStream(DocumentStream);
+                PDFStorage."Document Reference ID".ExportStream(DocumentStream);
+                TempBlob.CreateInStream(Int);
+                Base64 := Base64Convert.ToBase64(Int);
+            end;
+            if Base64 = '' then begin
+                Message(SurfDownloadFailedLbl);
+                exit;
+            end;
+            ViewerClient.RunExpandedViewer(PDFStorage."File Name", PDFStorage."File Extension", Base64);
+            exit;
+        end;
+
+        if (StorageProvider = StorageProvider::"Google Drive") and (PDFStorage."File Extension" <> 'pdf') then begin
+            if CompanyInfo.Get() then
+                UseGoogleDriveViewer := CompanyInfo."Use Google Drive Viewer";
+            if not UseGoogleDriveViewer and (PDFStorage."File Type" <> PDFStorage."File Type"::Image) then begin
+                Base64 := GoogleDriveManager.GetPdfBase64(PDFStorage."Google Drive ID", PDFStorage."File Type");
+                if Base64 = '' then
+                    Error(PreviewFailedErr);
+                PDFViewerCard.LoadPdfFromBlob(Base64);
+                PDFViewerCard.Run();
+                exit;
+            end;
         end;
         if URL <> '' then begin
             If Not PDFStorage.ToBase64StringOcr(URL, Base64, PDFStorage."File Name", StorageProvider) then
@@ -648,6 +850,66 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
         exit(SubFolder);
     end;
 
+    local procedure LoadSurfEmbed(ContentBase64: Text; FileName: Text; Extension: Text)
+    var
+        ViewerClient: Codeunit "Doc. Attachment Mgmt. GDrive";
+        EmbedUrl: Text;
+        ErrorText: Text;
+        i: Integer;
+        DotPos: Integer;
+    begin
+        if not IsSurfReady then
+            exit;
+        ContentBase64 := ViewerClient.SanitizeContentBase64(ContentBase64);
+        if ContentBase64 = '' then begin
+            ShowEmptySurfViewer();
+            exit;
+        end;
+        if Extension = '' then
+            for i := StrLen(FileName) downto 1 do
+                if FileName[i] = '.' then begin
+                    Extension := CopyStr(FileName, i + 1);
+                    break;
+                end;
+        if Extension = '' then
+            Extension := PDFStorageT."File Extension";
+        if Extension = '' then
+            case PDFStorageT."File Type" of
+                PDFStorageT."File Type"::PDF:
+                    Extension := 'pdf';
+                PDFStorageT."File Type"::Image:
+                    Extension := 'jpg';
+                PDFStorageT."File Type"::Word:
+                    Extension := 'docx';
+                PDFStorageT."File Type"::Excel:
+                    Extension := 'xlsx';
+                PDFStorageT."File Type"::PowerPoint:
+                    Extension := 'pptx';
+                PDFStorageT."File Type"::XML:
+                    Extension := 'xml';
+            end;
+        if FileName = '' then
+            FileName := PDFStorageT."File Name";
+        if FileName = '' then
+            FileName := 'document.' + Extension;
+        DotPos := StrPos(LowerCase(FileName), '.' + LowerCase(Extension));
+        if (Extension <> '') and (DotPos = 0) then
+            FileName := FileName + '.' + Extension;
+
+        if ViewerClient.TryCreateEmbedUrl(FileName, Extension, ContentBase64, EmbedUrl, ErrorText) then begin
+            if StrPos(EmbedUrl, 'factbox=') = 0 then
+                if StrPos(EmbedUrl, '?') > 0 then
+                    EmbedUrl += '&factbox=1'
+                else
+                    EmbedUrl += '?factbox=1';
+            CurrPage.SurfViewer.SetVisible(true);
+            CurrPage.SurfViewer.LoadEmbed(EmbedUrl);
+            exit;
+        end;
+
+        Message(SurfViewerErrorLbl, ErrorText);
+    end;
+
     var
         //PDFStorageArray: array[5] of Record "Document Attachment";
         gSourceRecordId: RecordId;
@@ -664,7 +926,13 @@ page 95123 "PDF Viewer Part Google Drive" //extends "PDF Viewer Part"
         PDFStorageT: Record "Document Attachment" temporary;
 
         IsControlAddInReady: Boolean;
+        UseSurfViewer: Boolean;
+        ShowClassicViewer: Boolean;
+        ShowSurfViewer: Boolean;
+        IsSurfReady: Boolean;
         l: Integer;
         a: Integer;
         MisisinDocActchPermision: Label 'Error: Permission to modify the Document Attachment record is missing';
+        SurfDownloadFailedLbl: Label 'Could not get the file content for the Surf viewer. Check the storage connection or that the attachment still has local content.';
+        SurfViewerErrorLbl: Label 'Surf viewer error: %1';
 }

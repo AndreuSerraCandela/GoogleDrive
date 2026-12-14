@@ -115,7 +115,7 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
             group(Group1)
             {
                 ShowCaption = false;
-                Visible = true;//VisibleControl1;
+                Visible = ShowClassicViewer;
                 usercontrol(PDFViewer1; "PDFV PDF Viewer")
                 {
                     ApplicationArea = All;
@@ -148,6 +148,10 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
                         end;
                         CurrPage.PDFViewer1.InitializeControl('controlAddIn', Language);
                         IsControlAddInReady := true;
+                        if not AttachmentMatchesCurrentFilters() then begin
+                            ShowEmptySelectedViewer();
+                            exit;
+                        end;
                         If Rec."Store in Google Drive" then begin
                             URL := Rec."Google Drive ID";
                             UrlProvider := Url;//GoogleDriveManager.GetUrl(URL);
@@ -302,7 +306,7 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
 
                     trigger OnDownload()
                     var
-                        PDFViewerCard: Page "PDF Viewer";
+                        PDFViewerCard: Page "Pdf Viewer";
                         tempblob: Codeunit "Temp Blob";
                         DocumentStream: OutStream;
                         Base64Convert: Codeunit "Base64 Convert";
@@ -388,7 +392,17 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
                         PurchRcptHeader: Record "Purch. Rcpt. Header";
                         SalesShipmentHeader: Record "Sales Shipment Header";
                         Ventana: Dialog;
+                        DocAttachmentMgmtGDrive: Codeunit "Doc. Attachment Mgmt. GDrive";
+                        UploadContext: Record "Document Attachment";
                     begin
+                        PrepareUploadContext(UploadContext);
+                        if (Rec."Table ID" = 0) or (not Rec.WritePermission()) then begin
+                            DocAttachmentMgmtGDrive.UploadFilesJson(filesJson, UploadContext);
+                            CurrPage.PDFViewer1.ClearFiles();
+                            ActualizarRec();
+                            CurrPage.Update(false);
+                            exit;
+                        end;
                         case Rec."Table ID" of
                             0:
                                 exit;
@@ -549,7 +563,6 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
                                         RecRef.GetTable(Opportunity);
                                 end;
                         end;
-                        CurrPage.PDFViewer1.ClearFiles();
                         Ventana.Open('Cargando archivos...###1# de ###2#\####################################3#');
                         if Files.ReadFrom(filesJson) then begin
                             Ventana.Update(2, Files.Count);
@@ -577,7 +590,116 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
                         Ventana.Close();
                         ActualizarRec();
                         CurrPage.Update(false);
+                        CurrPage.PDFViewer1.ClearFiles();
 
+                    end;
+                }
+            }
+            group(SurfViewerGroup)
+            {
+                ShowCaption = false;
+                Visible = ShowSurfViewer;
+                usercontrol(SurfViewer; "GDrive Surf Doc Viewer")
+                {
+                    ApplicationArea = All;
+
+                    trigger ControlAddinReady()
+                    var
+                        CompanyInfo: Record "Company Information";
+                        BaseUrl: Text;
+                    begin
+                        IsSurfReady := true;
+                        if CompanyInfo.Get() then
+                            BaseUrl := CompanyInfo."Surf Doc Viewer URL";
+                        if BaseUrl = '' then
+                            BaseUrl := 'https://documentos.malla.es';
+                        CurrPage.SurfViewer.SetBaseUrl(DelChr(BaseUrl, '>', '/'));
+                        ActualizarRec();
+                    end;
+
+                    trigger OnSurfError(ErrorText: Text)
+                    begin
+                        Message(SurfViewerErrorLbl, ErrorText);
+                    end;
+
+                    trigger onView()
+                    begin
+                        RunFullView(Rec);
+                    end;
+
+                    trigger OnSiguiente()
+                    begin
+                        a += 1;
+                        if Rec.Next() = 0 then begin
+                            if not Rec.FindLast() then
+                                exit;
+                            a := Rec.Count;
+                        end;
+                        ActualizarRec();
+                    end;
+
+                    trigger OnAnterior()
+                    begin
+                        a -= 1;
+                        if Rec.Next(-1) = 0 then begin
+                            Rec.FindFirst();
+                            a := 1;
+                        end;
+                        ActualizarRec();
+                    end;
+
+                    trigger OnDownload()
+                    var
+                        TempBlob: Codeunit "Temp Blob";
+                        DocumentStream: OutStream;
+                        Base64Convert: Codeunit "Base64 Convert";
+                        FileManagement: Codeunit "File Management";
+                        StorageProvider: Enum "Data Storage Provider";
+                        URL: Text;
+                        Base64: Text;
+                    begin
+                        if Rec."Store in Google Drive" then begin
+                            URL := Rec."Google Drive ID";
+                            StorageProvider := StorageProvider::"Google Drive";
+                        end;
+                        if Rec."Store in OneDrive" then begin
+                            URL := Rec."OneDrive ID";
+                            StorageProvider := StorageProvider::OneDrive;
+                        end;
+                        if Rec."Store in DropBox" then begin
+                            URL := Rec."DropBox ID";
+                            StorageProvider := StorageProvider::DropBox;
+                        end;
+                        if Rec."Store in Strapi" then begin
+                            URL := Rec."Strapi ID";
+                            StorageProvider := StorageProvider::Strapi;
+                        end;
+                        if Rec."Store in SharePoint" then begin
+                            URL := Rec."SharePoint ID";
+                            StorageProvider := StorageProvider::SharePoint;
+                        end;
+                        if URL <> '' then begin
+                            TempBlob.CreateOutStream(DocumentStream);
+                            if not Rec.ToBase64StringOcr(URL, Base64, Rec."File Name", StorageProvider) then
+                                exit;
+                            Base64Convert.FromBase64(Base64, DocumentStream);
+                            FileManagement.BLOBExport(TempBlob, Rec."File Name" + '.' + Rec."File Extension", true);
+                            exit;
+                        end;
+                        if Rec.IsEmpty() then
+                            exit;
+                        Rec.Export(true);
+                    end;
+
+                    trigger FileUploaded(filesJson: Text)
+                    var
+                        DocAttachmentMgmtGDrive: Codeunit "Doc. Attachment Mgmt. GDrive";
+                        UploadContext: Record "Document Attachment";
+                    begin
+                        PrepareUploadContext(UploadContext);
+                        DocAttachmentMgmtGDrive.UploadFilesJson(filesJson, UploadContext);
+                        ActualizarRec();
+                        CurrPage.Update(false);
                     end;
                 }
             }
@@ -1467,6 +1589,10 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
         IsSharePoint: Boolean;
         IsDrive: Boolean;
         IsDriveExt: Boolean;
+        UseSurfViewer: Boolean;
+        ShowClassicViewer: Boolean;
+        ShowSurfViewer: Boolean;
+        IsSurfReady: Boolean;
 
         // Labels for messages
         MoveToDriveConfirmMsg: Label 'Are you sure you want to move the selected documents to Drive? The documents will be removed from local storage.';
@@ -1491,6 +1617,9 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
         IsSharePoint := DocAttachmentMgmtGDrive.IsSharePoint();
         IsDrive := IsGoogle or IsOndrive or IsDropBox or IsStrapi or IsSharePoint;
         IsDriveExt := DocAttachmentMgmtGDrive.FuncionalidadExtendida();
+        UseSurfViewer := DocAttachmentMgmtGDrive.UseSurfViewer();
+        ShowClassicViewer := IsDrive and not UseSurfViewer;
+        ShowSurfViewer := IsDrive and UseSurfViewer;
         // Initialize Google Drive Manager when the page opens
         If IsGoogle Then
             GoogleDriveManager.Initialize();
@@ -1654,9 +1783,83 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
 
 
     trigger OnAfterGetCurrRecord()
-    var
     begin
+        if not AttachmentMatchesCurrentFilters() then begin
+            LastFactboxAttachmentId := 0;
+            ShowEmptySelectedViewer();
+            exit;
+        end;
+        if LastFactboxAttachmentId = Rec.ID then
+            exit;
+        LastFactboxAttachmentId := Rec.ID;
         ActualizarRec();
+    end;
+
+    local procedure AttachmentMatchesCurrentFilters(): Boolean
+    var
+        Filtered: Record "Document Attachment";
+    begin
+        if Rec.ID = 0 then
+            exit(false);
+        Filtered.CopyFilters(Rec);
+        Filtered.SetRange(ID, Rec.ID);
+        exit(Filtered.FindFirst());
+    end;
+
+    local procedure PrepareUploadContext(var UploadContext: Record "Document Attachment")
+    begin
+        UploadContext := Rec;
+        if (UploadContext."Table ID" = 0) and (Rec.GetFilter("Table ID") <> '') then
+            UploadContext."Table ID" := Rec.GetRangeMin("Table ID");
+        if (UploadContext."No." = '') and (Rec.GetFilter("No.") <> '') then
+            UploadContext."No." := Rec.GetRangeMin("No.");
+        if (Rec.GetFilter("Document Type") <> '') then
+            UploadContext."Document Type" := Rec.GetRangeMin("Document Type");
+        if (UploadContext."Line No." = 0) and (Rec.GetFilter("Line No.") <> '') then
+            UploadContext."Line No." := Rec.GetRangeMin("Line No.");
+        if Rec.GetFilter("VAT Report Config. Code") <> '' then
+            UploadContext."VAT Report Config. Code" := Rec.GetRangeMin("VAT Report Config. Code");
+    end;
+
+    local procedure ClearAttachmentViewer()
+    begin
+        VisibleControl1 := false;
+        if IsControlAddInReady then
+            CurrPage.PDFViewer1.SetVisible(false);
+        if IsSurfReady then
+            CurrPage.SurfViewer.SetVisible(false);
+    end;
+
+    local procedure ShowEmptySelectedViewer()
+    begin
+        if UseSurfViewer then
+            ShowEmptySurfViewer()
+        else
+            ShowEmptyClassicViewer();
+    end;
+
+    local procedure ShowEmptyClassicViewer()
+    begin
+        VisibleControl1 := true;
+        if IsSurfReady then
+            CurrPage.SurfViewer.SetVisible(false);
+        if not IsControlAddInReady then
+            exit;
+        CurrPage.PDFViewer1.SetVisible(true);
+        CurrPage.PDFViewer1.ShowEmpty();
+    end;
+
+    local procedure ShowEmptySurfViewer()
+    var
+        ViewerClient: Codeunit "Doc. Attachment Mgmt. GDrive";
+    begin
+        VisibleControl1 := true;
+        if IsControlAddInReady then
+            CurrPage.PDFViewer1.SetVisible(false);
+        if not IsSurfReady then
+            exit;
+        CurrPage.SurfViewer.SetVisible(true);
+        CurrPage.SurfViewer.LoadEmbed(ViewerClient.EmptySurfEmbedUrl());
     end;
 
     local procedure ActualizarRec()
@@ -1671,6 +1874,10 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
         SharePointManager: Codeunit "SharePoint Manager";
         DriveType: Text;
     begin
+        if not AttachmentMatchesCurrentFilters() then begin
+            ShowEmptySelectedViewer();
+            exit;
+        end;
         if not IsDrive then exit;
         if Rec."Store in Google Drive" then begin
             URL := Rec."Google Drive ID";
@@ -1739,8 +1946,14 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
     var
         IsVisible: Boolean;
     begin
-        //IsVisible := PDFAsTxt <> '';
-        If PDFAsTxt = '' Then PDFAsTxt := GetEmptyImageBase64();
+        if PDFAsTxt = '' then begin
+            ShowEmptySelectedViewer();
+            exit;
+        end;
+        if UseSurfViewer then begin
+            LoadSurfEmbed(PDFAsTxt, Rec."File Name", Rec."File Extension");
+            exit;
+        end;
         IsVisible := PDFAsTxt <> '';
         case i of
             1:
@@ -1789,7 +2002,21 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
         CompanyInfo: Record "Company Information";
         UseGoogleDriveViewer: Boolean;
     begin
-        // OneDrive: los Word/Excel/PowerPoint se convierten a PDF para el visor.
+        if UseSurfViewer then begin
+            if PDFAsTxt = '' then begin
+                ShowEmptySurfViewer();
+                exit;
+            end;
+            if not Rec.ToBase64StringOcr(PDFAsTxt, Base64, Filename, Origen) then begin
+                Base64 := GetPDFAsTxt(Rec);
+                if Base64 = '' then begin
+                    Message(SurfDownloadFailedLbl);
+                    exit;
+                end;
+            end;
+            LoadSurfEmbed(Base64, Filename, Rec."File Extension");
+            exit;
+        end;
         // Los PDF e imágenes se descargan tal cual; format=pdf de Graph no admite PDF nativo.
         if (DriveType = 'onedrive') and (not Pdf) then
             case Rec."File Type" of
@@ -2062,7 +2289,7 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
 
     local procedure RunFullView(PDFStorage: Record "Document Attachment")
     var
-        PDFViewerCard: Page "PDF Viewer";
+        PDFViewerCard: Page "Pdf Viewer";
         tempblob: Codeunit "Temp Blob";
         DocumentStream: OutStream;
         Base64: Text;
@@ -2075,6 +2302,10 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
         DropBoxManager: Codeunit "DropBox Manager";
         StrapiManager: Codeunit "Strapi Manager";
         SharePointManager: Codeunit "SharePoint Manager";
+        ViewerClient: Codeunit "Doc. Attachment Mgmt. GDrive";
+        FileName: Text;
+        CompanyInfo: Record "Company Information";
+        UseGoogleDriveViewer: Boolean;
     begin
         if PDFStorage."Store in Google Drive" then begin
             URL := PDFStorage."Google Drive ID";
@@ -2095,49 +2326,106 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
         if PDFStorage."Store in SharePoint" then begin
             URL := PDFStorage."SharePoint ID";
             StorageProvider := StorageProvider::SharePoint;
-
         end;
-        if PDFStorage."File Extension" <> 'pdf' then begin
-            Case StorageProvider of
-                StorageProvider::"Google Drive":
-                    begin
-                        GoogleDriveManager.OpenFileInBrowser(PDFStorage."Google Drive ID");
-                    end;
+
+        FileName := PDFStorage."File Name";
+
+        // Surf ampliado: sesión en documentos.malla.es (fallback PDFV si falla)
+        if UseSurfViewer then begin
+            if URL <> '' then begin
+                if not PDFStorage.ToBase64StringOcr(URL, Base64, FileName, StorageProvider) then
+                    Base64 := GetPDFAsTxt(PDFStorage);
+            end else begin
+                if PDFStorage.IsEmpty() then
+                    exit;
+                TempBlob.CreateOutStream(DocumentStream);
+                PDFStorage."Document Reference ID".ExportStream(DocumentStream);
+                TempBlob.CreateInStream(Int);
+                Base64 := Base64Convert.ToBase64(Int);
+            end;
+            if Base64 = '' then begin
+                Message(SurfDownloadFailedLbl);
+                exit;
+            end;
+            ViewerClient.RunExpandedViewer(FileName, PDFStorage."File Extension", Base64);
+            exit;
+        end;
+
+        // Clásico: Office como en factbox (convertir a PDF si se puede) en lugar de solo abrir el navegador
+        if LowerCase(PDFStorage."File Extension") <> 'pdf' then begin
+            case StorageProvider of
                 StorageProvider::OneDrive:
                     begin
-                        OneDriveManager.OpenFileInBrowser(PDFStorage."OneDrive ID", false);
+                        Base64 := OneDriveManager.GetPdfBase64(URL);
+                        if Base64 <> '' then begin
+                            PDFViewerCard.LoadPdfFromBlob(Base64);
+                            PDFViewerCard.Run();
+                            exit;
+                        end;
                     end;
+                StorageProvider::"Google Drive":
+                    begin
+                        if CompanyInfo.Get() then
+                            UseGoogleDriveViewer := CompanyInfo."Use Google Drive Viewer";
+                        if not UseGoogleDriveViewer then
+                            if OpenGoogleDrivePreviewInBc(PDFStorage, PDFViewerCard) then
+                                exit;
+                    end;
+            end;
+            case StorageProvider of
+                StorageProvider::"Google Drive":
+                    GoogleDriveManager.OpenFileInBrowser(PDFStorage."Google Drive ID");
+                StorageProvider::OneDrive:
+                    OneDriveManager.OpenFileInBrowser(PDFStorage."OneDrive ID", false);
                 StorageProvider::DropBox:
-                    begin
-                        DropBoxManager.OpenFileInBrowser(PDFStorage."DropBox ID");
-                    end;
+                    DropBoxManager.OpenFileInBrowser(PDFStorage."DropBox ID");
                 StorageProvider::Strapi:
-                    begin
-                        StrapiManager.OpenFileInBrowser(PDFStorage."Strapi ID");
-                    end;
+                    StrapiManager.OpenFileInBrowser(PDFStorage."Strapi ID");
                 StorageProvider::SharePoint:
-                    begin
-                        SharePointManager.OpenFileInBrowser(PDFStorage."SharePoint ID", false);
-                    end;
+                    SharePointManager.OpenFileInBrowser(PDFStorage."SharePoint ID", false);
             end;
             exit;
         end;
+
         if URL <> '' then begin
-            If Not PDFStorage.ToBase64StringOcr(URL, Base64, PDFStorage."File Name", StorageProvider) then
+            if not PDFStorage.ToBase64StringOcr(URL, Base64, PDFStorage."File Name", StorageProvider) then
                 exit;
             PDFViewerCard.LoadPdfFromBlob(Base64);
-        end
-        else begin
+        end else begin
             if PDFStorage.IsEmpty() then
                 exit;
-
             TempBlob.CreateOutStream(DocumentStream);
             PDFStorage."Document Reference ID".ExportStream(DocumentStream);
             TempBlob.CreateInStream(Int);
             PDFViewerCard.LoadPdfFromBlob(Base64Convert.ToBase64(Int));
         end;
         PDFViewerCard.Run();
+    end;
 
+    local procedure OpenGoogleDrivePreviewInBc(PDFStorage: Record "Document Attachment"; var PDFViewerCard: Page "Pdf Viewer"): Boolean
+    var
+        GoogleDriveManager: Codeunit "Google Drive Manager";
+        CompanyInfo: Record "Company Information";
+        Base64: Text;
+        UseGoogleDriveViewer: Boolean;
+        PreviewFailedErr: Label 'The file could not be previewed in Business Central.';
+    begin
+        if CompanyInfo.Get() then
+            UseGoogleDriveViewer := CompanyInfo."Use Google Drive Viewer";
+        if UseGoogleDriveViewer then
+            exit(false);
+
+        Base64 := GoogleDriveManager.GetPdfBase64(PDFStorage."Google Drive ID", PDFStorage."File Type");
+        if Base64 <> '' then begin
+            PDFViewerCard.LoadPdfFromBlob(Base64);
+            PDFViewerCard.Run();
+            exit(true);
+        end;
+
+        if PDFStorage."File Type" = PDFStorage."File Type"::Image then
+            exit(false);
+
+        Error(PreviewFailedErr);
     end;
 
     local procedure ObtenerSubfolder(TableNo: Integer; Value: Variant; Date: Date; var SubFolder: Text; var Path: Text): Text
@@ -2229,10 +2517,73 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
         exit(0D);
     end;
 
+    local procedure LoadSurfEmbed(ContentBase64: Text; FileName: Text; Extension: Text)
+    var
+        ViewerClient: Codeunit "Doc. Attachment Mgmt. GDrive";
+        EmbedUrl: Text;
+        ErrorText: Text;
+        DotPos: Integer;
+        i: Integer;
+    begin
+        if not IsSurfReady then
+            exit;
+        ContentBase64 := ViewerClient.SanitizeContentBase64(ContentBase64);
+        if ContentBase64 = '' then begin
+            ShowEmptySurfViewer();
+            exit;
+        end;
+        if Extension = '' then begin
+            for i := StrLen(FileName) downto 1 do
+                if FileName[i] = '.' then begin
+                    Extension := CopyStr(FileName, i + 1);
+                    break;
+                end;
+        end;
+        if Extension = '' then
+            Extension := Rec."File Extension";
+        if Extension = '' then
+            case Rec."File Type" of
+                Rec."File Type"::PDF:
+                    Extension := 'pdf';
+                Rec."File Type"::Image:
+                    Extension := 'jpg';
+                Rec."File Type"::Word:
+                    Extension := 'docx';
+                Rec."File Type"::Excel:
+                    Extension := 'xlsx';
+                Rec."File Type"::PowerPoint:
+                    Extension := 'pptx';
+                Rec."File Type"::XML:
+                    Extension := 'xml';
+            end;
+        if FileName = '' then
+            FileName := Rec."File Name";
+        if FileName = '' then
+            FileName := 'document.' + Extension;
+        DotPos := StrPos(LowerCase(FileName), '.' + LowerCase(Extension));
+        if (Extension <> '') and (DotPos = 0) then
+            FileName := FileName + '.' + Extension;
+
+        // Sesión en el servidor BC → iframe solo navega a la URL
+        if ViewerClient.TryCreateEmbedUrl(FileName, Extension, ContentBase64, EmbedUrl, ErrorText) then begin
+            if StrPos(EmbedUrl, 'factbox=') = 0 then
+                if StrPos(EmbedUrl, '?') > 0 then
+                    EmbedUrl += '&factbox=1'
+                else
+                    EmbedUrl += '?factbox=1';
+            CurrPage.SurfViewer.SetVisible(true);
+            CurrPage.SurfViewer.LoadEmbed(EmbedUrl);
+            exit;
+        end;
+
+        Message(SurfViewerErrorLbl, ErrorText);
+    end;
+
     var
         //PDFStorageArray: array[5] of Record "Document Attachment";
 
         VisibleControl1: Boolean;
+        LastFactboxAttachmentId: Integer;
 
         VisibleControl2: Boolean;
 
@@ -2251,4 +2602,6 @@ pageextension 95100 "Doc. Attachment Factbox Ext" extends "Doc. Attachment List 
         FolderCreatedSuccessfullyLbl: Label 'Folder "%1" created successfully.';
         ErrorDeletingFileLbl: Label 'Error deleting file.';
         FileDeletedSuccessfullyLbl: Label 'File deleted successfully.';
+        SurfDownloadFailedLbl: Label 'Could not get the file content for the Surf viewer. Check the storage connection or that the attachment still has local content.';
+        SurfViewerErrorLbl: Label 'Surf viewer error: %1';
 }

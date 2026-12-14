@@ -43,6 +43,7 @@ controladdin "PDFV PDF Viewer"
     event FileUploaded(filesJson: Text);
     event FileSelected(filesJson: Text);
     procedure ClearFiles();
+    procedure ShowEmpty();
     procedure LoadPDF(PDFDocument: Text; IsFactbox: Boolean)
     procedure LoadOtros(PDFDocument: Text; IsFactbox: Boolean; fileType: Text; driveType: Text; url: Text)
     procedure Fichero(Numero: Integer)

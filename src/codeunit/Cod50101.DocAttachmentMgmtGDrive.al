@@ -19,6 +19,14 @@ codeunit 95101 "Doc. Attachment Mgmt. GDrive"
         ErrRecordNotFound: Label 'Record not found for Table ID %1, No. %2.', Comment = '%1=Table ID, %2=No.';
         ErrTableNotSupported: Label 'Table ID %1 is not supported for attachments.', Comment = '%1=Table ID';
         ErrFileNameEmpty: Label 'File name is required.';
+        ErrUploadContextEmpty: Label 'The source record for the attachment could not be determined.';
+        ErrUploadJsonInvalid: Label 'The uploaded file data is invalid.';
+        EmptyContentErr: Label 'The document has no content (empty Base64).';
+        NoConnectionErr: Label 'Cannot connect to %1/api/session. Check HttpClient for the extension and that the BC server can reach documentos.malla.es.';
+        HttpErr: Label 'HTTP %1: %2';
+        NotJsonErr: Label 'Response is not JSON: %1';
+        MissingKeyErr: Label 'Missing %1: %2';
+        CouldNotOpenExpandedLbl: Label 'The expanded viewer could not be opened. %1';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Document Attachment Mgmt", OnAfterTableHasNumberFieldPrimaryKey, '', false, false)]
     local procedure OnAfterTableHasNumberFieldPrimaryKey(TableNo: Integer; var Result: Boolean; var FieldNo: Integer)
@@ -1129,6 +1137,210 @@ codeunit 95101 "Doc. Attachment Mgmt. GDrive"
         exit(true);
     end;
 
+    procedure UploadFilesJson(filesJson: Text; AttachmentContext: Record "Document Attachment"): Boolean
+    var
+        Files: JsonArray;
+        JsonToken: JsonToken;
+        FileObject: JsonObject;
+        FileName: Text;
+        FileContent: Text;
+        TempBlob: Codeunit "Temp Blob";
+        OutStream: OutStream;
+        DocumentAttachment: Record "Document Attachment";
+        Base64Convert: Codeunit "Base64 Convert";
+        RecRef: RecordRef;
+        i: Integer;
+    begin
+        if AttachmentContext."Table ID" = 0 then
+            Error(ErrUploadContextEmpty);
+        if not GetRecordRefForAttachmentContext(AttachmentContext, RecRef) then
+            Error(ErrRecordNotFound, AttachmentContext."Table ID", AttachmentContext."No.");
+        if not Files.ReadFrom(filesJson) then
+            Error(ErrUploadJsonInvalid);
+        if Files.Count = 0 then
+            exit(false);
+
+        for i := 0 to Files.Count - 1 do begin
+            Files.Get(i, JsonToken);
+            FileObject := JsonToken.AsObject();
+            if not FileObject.Get('name', JsonToken) then
+                Error(ErrFileNameEmpty);
+            FileName := JsonToken.AsValue().AsText();
+            if FileName = '' then
+                Error(ErrFileNameEmpty);
+            if not FileObject.Get('content', JsonToken) then
+                Error(ErrUploadJsonInvalid);
+            FileContent := JsonToken.AsValue().AsText();
+
+            Clear(TempBlob);
+            TempBlob.CreateOutStream(OutStream);
+            Base64Convert.FromBase64(FileContent, OutStream);
+            Clear(DocumentAttachment);
+            DocumentAttachment.SaveAttachment(RecRef, FileName, TempBlob);
+        end;
+        exit(true);
+    end;
+
+    procedure UploadFilesJsonForRecordId(filesJson: Text; SourceRecordId: RecordId): Boolean
+    var
+        Files: JsonArray;
+        JsonToken: JsonToken;
+        FileObject: JsonObject;
+        FileName: Text;
+        FileContent: Text;
+        TempBlob: Codeunit "Temp Blob";
+        OutStream: OutStream;
+        DocumentAttachment: Record "Document Attachment";
+        Base64Convert: Codeunit "Base64 Convert";
+        RecRef: RecordRef;
+        i: Integer;
+    begin
+        if SourceRecordId.TableNo = 0 then
+            Error(ErrUploadContextEmpty);
+        if not RecRef.Get(SourceRecordId) then
+            Error(ErrRecordNotFound, SourceRecordId.TableNo, Format(SourceRecordId));
+        if not Files.ReadFrom(filesJson) then
+            Error(ErrUploadJsonInvalid);
+        if Files.Count = 0 then
+            exit(false);
+
+        for i := 0 to Files.Count - 1 do begin
+            Files.Get(i, JsonToken);
+            FileObject := JsonToken.AsObject();
+            if not FileObject.Get('name', JsonToken) then
+                Error(ErrFileNameEmpty);
+            FileName := JsonToken.AsValue().AsText();
+            if FileName = '' then
+                Error(ErrFileNameEmpty);
+            if not FileObject.Get('content', JsonToken) then
+                Error(ErrUploadJsonInvalid);
+            FileContent := JsonToken.AsValue().AsText();
+
+            Clear(TempBlob);
+            TempBlob.CreateOutStream(OutStream);
+            Base64Convert.FromBase64(FileContent, OutStream);
+            Clear(DocumentAttachment);
+            DocumentAttachment.SaveAttachment(RecRef, FileName, TempBlob);
+        end;
+        exit(true);
+    end;
+
+    local procedure GetRecordRefForAttachmentContext(AttachmentContext: Record "Document Attachment"; var RecRef: RecordRef): Boolean
+    var
+        Resource: Record Resource;
+        SalesShipmentHeader: Record "Sales Shipment Header";
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        VATReportHeader: Record "VAT Report Header";
+        ServiceItem: Record "Service Item";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        ServiceContractHeader: Record "Service Contract Header";
+    begin
+        case AttachmentContext."Table ID" of
+            Database::Customer,
+            Database::Vendor,
+            Database::Contact,
+            Database::Item,
+            Database::Job,
+            Database::"G/L Account",
+            Database::"Fixed Asset",
+            Database::Employee,
+            Database::"Bank Account",
+            Database::Opportunity,
+            Database::"Sales Header",
+            Database::"Purchase Header",
+            Database::"Sales Invoice Header",
+            Database::"Sales Cr.Memo Header",
+            Database::"Purch. Inv. Header",
+            Database::"Purch. Cr. Memo Hdr.":
+                exit(GetRecordRefForUpload(
+                    AttachmentContext."Table ID",
+                    AttachmentContext."No.",
+                    AttachmentContext."Document Type".AsInteger(),
+                    RecRef));
+            Database::Resource:
+                begin
+                    if not Resource.Get(AttachmentContext."No.") then
+                        exit(false);
+                    RecRef.GetTable(Resource);
+                    exit(true);
+                end;
+            Database::"Sales Shipment Header":
+                begin
+                    if not SalesShipmentHeader.Get(AttachmentContext."No.") then
+                        exit(false);
+                    RecRef.GetTable(SalesShipmentHeader);
+                    exit(true);
+                end;
+            Database::"Purch. Rcpt. Header":
+                begin
+                    if not PurchRcptHeader.Get(AttachmentContext."No.") then
+                        exit(false);
+                    RecRef.GetTable(PurchRcptHeader);
+                    exit(true);
+                end;
+            Database::"VAT Report Header":
+                begin
+                    if not VATReportHeader.Get(AttachmentContext."VAT Report Config. Code", AttachmentContext."No.") then
+                        exit(false);
+                    RecRef.GetTable(VATReportHeader);
+                    exit(true);
+                end;
+            Database::"Service Item":
+                begin
+                    if not ServiceItem.Get(AttachmentContext."No.") then
+                        exit(false);
+                    RecRef.GetTable(ServiceItem);
+                    exit(true);
+                end;
+            Database::"Service Header":
+                begin
+                    if not ServiceHeader.Get(AttachmentContext."Document Type", AttachmentContext."No.") then
+                        exit(false);
+                    RecRef.GetTable(ServiceHeader);
+                    exit(true);
+                end;
+            Database::"Service Line":
+                begin
+                    if not ServiceLine.Get(AttachmentContext."Document Type", AttachmentContext."No.", AttachmentContext."Line No.") then
+                        exit(false);
+                    RecRef.GetTable(ServiceLine);
+                    exit(true);
+                end;
+            Database::"Service Invoice Header":
+                begin
+                    if not ServiceInvoiceHeader.Get(AttachmentContext."No.") then
+                        exit(false);
+                    RecRef.GetTable(ServiceInvoiceHeader);
+                    exit(true);
+                end;
+            Database::"Service Cr.Memo Header":
+                begin
+                    if not ServiceCrMemoHeader.Get(AttachmentContext."No.") then
+                        exit(false);
+                    RecRef.GetTable(ServiceCrMemoHeader);
+                    exit(true);
+                end;
+            Database::"Service Contract Header":
+                begin
+                    case AttachmentContext."Document Type" of
+                        AttachmentContext."Document Type"::"Service Contract":
+                            ServiceContractHeader."Contract Type" := ServiceContractHeader."Contract Type"::Contract;
+                        AttachmentContext."Document Type"::"Service Contract Quote":
+                            ServiceContractHeader."Contract Type" := ServiceContractHeader."Contract Type"::Quote;
+                    end;
+                    if not ServiceContractHeader.Get(ServiceContractHeader."Contract Type", AttachmentContext."No.") then
+                        exit(false);
+                    RecRef.GetTable(ServiceContractHeader);
+                    exit(true);
+                end;
+            else
+                Error(ErrTableNotSupported, AttachmentContext."Table ID");
+        end;
+    end;
+
     local procedure GetRecordRefForUpload(tableId: Integer; no: Text; documentType: Integer; var RecRef: RecordRef): Boolean
     var
         SalesHeader: Record "Sales Header";
@@ -1247,6 +1459,237 @@ codeunit 95101 "Doc. Attachment Mgmt. GDrive"
                 end;
             else
                 Error(ErrTableNotSupported, tableId);
+        end;
+    end;
+
+    procedure UseSurfViewer(): Boolean
+    begin
+        if CompanyInfo.Get() then
+            exit(CompanyInfo."Use Surf Doc Viewer");
+        exit(false);
+    end;
+
+    procedure EmptySurfEmbedUrl(): Text
+    var
+        CompanyInf: Record "Company Information";
+        BaseUrl: Text;
+    begin
+        if CompanyInf.Get() then
+            BaseUrl := CompanyInf."Surf Doc Viewer URL";
+        if BaseUrl = '' then
+            BaseUrl := 'https://documentos.malla.es';
+        exit(DelChr(BaseUrl, '>', '/') + '/embed?language=es-ES&factbox=1');
+    end;
+
+    procedure TryCreateEmbedUrl(FileName: Text; Extension: Text; ContentBase64: Text; var EmbedUrl: Text; var ErrorText: Text): Boolean
+    begin
+        exit(TryCreateSessionUrl(FileName, Extension, ContentBase64, false, EmbedUrl, ErrorText));
+    end;
+
+    procedure TryCreateExpandedUrl(FileName: Text; Extension: Text; ContentBase64: Text; var ExpandedUrl: Text; var ErrorText: Text): Boolean
+    begin
+        exit(TryCreateSessionUrl(FileName, Extension, ContentBase64, true, ExpandedUrl, ErrorText));
+    end;
+
+    procedure RunExpandedViewer(FileName: Text; Extension: Text; ContentBase64: Text)
+    var
+        Viewer: Page "GDrive Visor Ampliado";
+        PdfViewer: Page "Pdf Viewer";
+        ExpandedUrl: Text;
+        ErrorText: Text;
+    begin
+        ContentBase64 := SanitizeContentBase64(ContentBase64);
+        if ContentBase64 = '' then begin
+            Message(CouldNotOpenExpandedLbl, EmptyContentErr);
+            exit;
+        end;
+        // Sesión vía HttpClient del servidor BC; el iframe solo carga la URL.
+        if TryCreateExpandedUrl(FileName, Extension, ContentBase64, ExpandedUrl, ErrorText) then begin
+            Viewer.LoadPdfViaUrl(ExpandedUrl);
+            Viewer.Run();
+            exit;
+        end;
+        // Fallback: mismo PDFV del factbox clásico
+        PdfViewer.LoadPdfFromBlob(ContentBase64);
+        PdfViewer.Run();
+    end;
+
+    local procedure TryCreateSessionUrl(FileName: Text; Extension: Text; ContentBase64: Text; Expanded: Boolean; var ResultUrl: Text; var ErrorText: Text): Boolean
+    var
+        Client: HttpClient;
+        Content: HttpContent;
+        Headers: HttpHeaders;
+        Response: HttpResponseMessage;
+        JObj: JsonObject;
+        JTok: JsonToken;
+        Body: Text;
+        ResponseText: Text;
+        BaseUrl: Text;
+        Mime: Text;
+        SafeName: Text;
+        RelUrl: Text;
+        PreviewId: Text;
+        Posted: Boolean;
+        KeyName: Text;
+    begin
+        ResultUrl := '';
+        ErrorText := '';
+        ContentBase64 := SanitizeContentBase64(ContentBase64);
+        if ContentBase64 = '' then begin
+            ErrorText := EmptyContentErr;
+            exit(false);
+        end;
+
+        if CompanyInfo.Get() then
+            BaseUrl := CompanyInfo."Surf Doc Viewer URL";
+        if BaseUrl = '' then
+            BaseUrl := 'https://documentos.malla.es';
+        BaseUrl := DelChr(BaseUrl, '>', '/');
+
+        SafeName := FileName;
+        if SafeName = '' then
+            SafeName := 'document';
+        if Extension = '' then
+            Extension := ExtensionFromFileName(SafeName);
+        Extension := LowerCase(DelChr(Extension, '<>', '. '));
+        if (Extension <> '') and
+           ((StrLen(SafeName) <= StrLen(Extension)) or
+            (LowerCase(CopyStr(SafeName, StrLen(SafeName) - StrLen(Extension), StrLen(Extension) + 1)) <> '.' + Extension))
+        then
+            SafeName := SafeName + '.' + Extension;
+        Mime := MimeFromExtension(Extension);
+
+        JObj.Add('fileName', SafeName);
+        JObj.Add('contentType', Mime);
+        JObj.Add('contentBase64', ContentBase64);
+        JObj.Add('deleteAfter', false);
+        JObj.Add('language', 'es-ES');
+        JObj.WriteTo(Body);
+
+        Content.WriteFrom(Body);
+        Content.GetHeaders(Headers);
+        if Headers.Contains('Content-Type') then
+            Headers.Remove('Content-Type');
+        Headers.Add('Content-Type', 'application/json');
+        Client.Timeout := 180000;
+        Posted := Client.Post(BaseUrl + '/api/session', Content, Response);
+        if not Posted then begin
+            ErrorText := StrSubstNo(NoConnectionErr, BaseUrl);
+            exit(false);
+        end;
+        Response.Content.ReadAs(ResponseText);
+        if not Response.IsSuccessStatusCode() then begin
+            ErrorText := StrSubstNo(HttpErr, Format(Response.HttpStatusCode), CopyStr(ResponseText, 1, 300));
+            exit(false);
+        end;
+        if not JObj.ReadFrom(ResponseText) then begin
+            ErrorText := StrSubstNo(NotJsonErr, CopyStr(ResponseText, 1, 300));
+            exit(false);
+        end;
+
+        if Expanded then
+            KeyName := 'expandedUrl'
+        else
+            KeyName := 'embedUrl';
+
+        if JObj.Get(KeyName, JTok) then
+            RelUrl := JTok.AsValue().AsText();
+
+        if (RelUrl = '') and Expanded then begin
+            if JObj.Get('previewId', JTok) then
+                PreviewId := JTok.AsValue().AsText();
+            if PreviewId <> '' then
+                RelUrl := '/visorampliado/' + PreviewId;
+        end;
+
+        if RelUrl = '' then begin
+            ErrorText := StrSubstNo(MissingKeyErr, KeyName, CopyStr(ResponseText, 1, 300));
+            exit(false);
+        end;
+        if CopyStr(RelUrl, 1, 4) = 'http' then
+            ResultUrl := RelUrl
+        else
+            ResultUrl := BaseUrl + RelUrl;
+        exit(true);
+    end;
+
+    procedure SanitizeContentBase64(ContentBase64: Text): Text
+    var
+        CommaPos: Integer;
+        CR: Char;
+        LF: Char;
+        Tab: Char;
+    begin
+        // En AL '\r\n\t' NO son escapes: borrarían las letras r/n/t del Base64.
+        CR := 13;
+        LF := 10;
+        Tab := 9;
+        ContentBase64 := DelChr(ContentBase64, '=', ' ');
+        ContentBase64 := DelChr(ContentBase64, '=', Format(CR));
+        ContentBase64 := DelChr(ContentBase64, '=', Format(LF));
+        ContentBase64 := DelChr(ContentBase64, '=', Format(Tab));
+        if StrPos(LowerCase(ContentBase64), 'base64,') > 0 then begin
+            CommaPos := StrPos(ContentBase64, ',');
+            if CommaPos > 0 then
+                ContentBase64 := CopyStr(ContentBase64, CommaPos + 1);
+        end;
+        exit(ContentBase64);
+    end;
+
+    local procedure ExtensionFromFileName(FileName: Text): Text
+    var
+        i: Integer;
+        Ext: Text;
+    begin
+        for i := StrLen(FileName) downto 1 do
+            if FileName[i] = '.' then begin
+                Ext := LowerCase(DelChr(CopyStr(FileName, i + 1), '=', ' '));
+                if Ext <> '' then
+                    exit(Ext);
+                exit('pdf');
+            end;
+        exit('pdf');
+    end;
+
+    local procedure MimeFromExtension(Extension: Text): Text
+    var
+        Ext: Text;
+    begin
+        Ext := LowerCase(Extension);
+        Ext := DelChr(Ext, '<', '.');
+        case Ext of
+            'pdf':
+                exit('application/pdf');
+            'jpg', 'jpeg':
+                exit('image/jpeg');
+            'png':
+                exit('image/png');
+            'gif':
+                exit('image/gif');
+            'bmp':
+                exit('image/bmp');
+            'tif', 'tiff':
+                exit('image/tiff');
+            'xml':
+                exit('application/xml');
+            'txt':
+                exit('text/plain');
+            'csv':
+                exit('text/csv');
+            'doc':
+                exit('application/msword');
+            'docx':
+                exit('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+            'xls':
+                exit('application/vnd.ms-excel');
+            'xlsx':
+                exit('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            'ppt':
+                exit('application/vnd.ms-powerpoint');
+            'pptx':
+                exit('application/vnd.openxmlformats-officedocument.presentationml.presentation');
+            else
+                exit('application/octet-stream');
         end;
     end;
 
